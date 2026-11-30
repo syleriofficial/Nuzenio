@@ -1,0 +1,13 @@
+---
+import Base from '../layouts/Base.astro';
+import ArticleList from '../components/ArticleList.astro';
+import { categories } from '../lib/site';
+import { publishedArticles } from '../lib/articles';
+export function getStaticPaths() { return categories.map(category => ({ params: { category: category.slug }, props: { category } })); }
+const { category } = Astro.props;
+const articles = (await publishedArticles()).filter(a => a.data.category === category.slug);
+---
+<Base title={category.title} description={category.description} noindex={articles.length === 0}>
+  <div class="page-heading"><p class="eyebrow">विषय / {category.number}</p><h1>{category.title}</h1><p>{category.description}</p></div>
+  <ArticleList articles={articles}/>
+</Base>

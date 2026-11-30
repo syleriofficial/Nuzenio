@@ -1,0 +1,105 @@
+name: Verify foundation
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - run: npm run check
+      - run: npm run build
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser
+      - name: Upload browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-screenshots
+          path: qa-screenshots/
+          if-no-files-found: ignore
+      - name: Lighthouse mobile performance
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4321 > /tmp/nuzenio-preview.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4321/ >/dev/null && break; sleep 1; done
+          curl -fsS http://127.0.0.1:4321/ >/dev/null
+          mkdir -p qa-lighthouse
+          for run in 1 2 3; do
+            npx --yes lighthouse@12 http://127.0.0.1:4321/ --quiet --chrome-flags="--headless --no-sandbox" --output=json --output-path="qa-lighthouse/home-$run.json" --only-categories=performance,accessibility,best-practices
+          done
+          node scripts/lighthouse-gate.mjs
+      - name: Upload Lighthouse report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-report
+          path: qa-lighthouse/
+          if-no-files-found: ignore
+  dependency-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Audit locked dependencies
+        run: |
+          mkdir -p qa-audit
+          npm audit --package-lock-only --json > qa-audit/all.json || true
+          npm audit --package-lock-only --omit=dev --json > qa-audit/production.json || true
+          node --input-type=module -e 'import fs from "node:fs"; for(const name of ["all","production"]){const r=JSON.parse(fs.readFileSync("qa-audit/"+name+".json","utf8")); if(!r.metadata?.vulnerabilities) throw new Error("Audit unavailable: "+name); console.log(name,JSON.stringify(r.metadata.vulnerabilities)); for(const [k,v] of Object.entries(r.vulnerabilities??{})) console.log(JSON.stringify({scope:name,package:k,severity:v.severity,via:v.via,fixAvailable:v.fixAvailable})); if(r.metadata.vulnerabilities.high || r.metadata.vulnerabilities.critical) process.exitCode=1;}'
+      - name: Upload audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-audit
+          path: qa-audit/
+  astro-upgrade-candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Resolve targeted upgrade in disposable runner
+        run: |
+          npm install --package-lock-only --ignore-scripts --save-exact astro@7.4.13
+          node -e 'const fs=require("fs");for(const f of ["package.json","package-lock.json"]){const s=fs.readFileSync(f).toString("base64");for(let i=0;i<s.length;i+=4000)console.log("CANDIDATE_"+f+" "+s.slice(i,i+4000));}'
+      - name: Audit candidate
+        run: npm audit --package-lock-only --audit-level=high
+      - name: Test candidate schema migration
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("src/content.config.ts")
+          s = p.read_text()
+          old = "import { defineCollection, z } from 'astro:content';"
+          assert old in s, "Expected schema import not found"
+          p.write_text(s.replace(old, "import { defineCollection } from 'astro:content';\nimport { z } from 'astro/zod';"))
+          PY
+          npm ci --no-audit --no-fund
+          npm run check
+          npm run build
+          npm test
+      - name: Upload candidate manifest and lockfile
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: astro-upgrade-candidate
+          path: |
+            package.json
+            package-lock.json

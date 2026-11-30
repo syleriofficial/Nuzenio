@@ -1,0 +1,27 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import ArticleList from '../../components/ArticleList.astro';
+import { categories } from '../../lib/site';
+import { publishedArticles, articleUrl, formatDate } from '../../lib/articles';
+export async function getStaticPaths() {
+  const articles = await publishedArticles();
+  return articles.map(article => ({ params: { slug: article.data.slug }, props: { article } }));
+}
+const { article } = Astro.props;
+const { Content } = await render(article);
+const d = article.data;
+const category = categories.find(c => c.slug === d.category)!;
+const related = (await publishedArticles()).filter(a => a.id !== article.id && a.data.category === d.category).slice(0,3);
+const schema = {'@context':'https://schema.org','@type':'Article',headline:d.title,description:d.description,datePublished:d.published.toISOString(),dateModified:(d.updated ?? d.published).toISOString(),author:{'@type':'Person',name:d.author},publisher:{'@type':'Organization',name:'Nuzenio'},mainEntityOfPage:new URL(articleUrl(article),Astro.site!).href,inLanguage:'hi'};
+---
+<Base title={d.title} description={d.description} type="article" schema={schema}>
+  <article class="reading">
+    <a class="eyebrow" href={'/'+category.slug+'/'}>{category.title}</a>
+    <h1>{d.title}</h1><p class="dek">{d.description}</p>
+    <div class="byline">लेखक: {d.author} · <time datetime={d.published.toISOString()}>{formatDate(d.published)}</time>{d.updated && <span> · अपडेट: {formatDate(d.updated)}</span>}</div>
+    <div class="prose"><Content/></div>
+    {d.sources.length > 0 && <aside class="sources"><h2>स्रोत और संदर्भ</h2><ol>{d.sources.map(s => <li><a href={s.url} rel="noopener noreferrer">{s.title}</a></li>)}</ol></aside>}
+  </article>
+  {related.length > 0 && <section class="section"><div class="section-heading"><h2>संबंधित लेख</h2></div><ArticleList articles={related}/></section>}
+</Base>

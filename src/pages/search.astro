@@ -1,0 +1,30 @@
+---
+import Base from '../layouts/Base.astro';
+import { publishedArticles, articleUrl } from '../lib/articles';
+import { categories } from '../lib/site';
+const articles = await publishedArticles();
+---
+<Base title="खोजें" noindex>
+  <div class="page-heading"><p class="eyebrow">Nuzenio</p><h1>लेख खोजें</h1><p>शीर्षक या विषय के आधार पर प्रकाशित लेख खोजें।</p></div>
+  <label for="query">खोज शब्द</label>
+  <input id="query" type="search" placeholder="जैसे विज्ञान, इतिहास..." autocomplete="off"/>
+  <p id="result-count" role="status">{articles.length} लेख उपलब्ध हैं।</p>
+  <div id="results" class="article-list">{articles.map(a => <article class="article-card" data-search-item data-keywords={a.data.title+' '+a.data.description+' '+categories.find(c => c.slug === a.data.category)?.title}><h2><a href={articleUrl(a)}>{a.data.title}</a></h2><p>{a.data.description}</p></article>)}</div>
+  <noscript><p>खोज फ़िल्टर के लिए JavaScript आवश्यक है। सभी प्रकाशित लेख ऊपर उपलब्ध हैं।</p></noscript>
+  <script>
+    const input = document.querySelector<HTMLInputElement>('#query');
+    const count = document.querySelector('#result-count');
+    const items = Array.from(document.querySelectorAll<HTMLElement>('[data-search-item]'));
+    function filter() {
+      const query = (input?.value ?? '').normalize('NFC').trim().toLocaleLowerCase('hi');
+      let matches = 0;
+      for (const item of items) {
+        const hit = (item.dataset.keywords ?? '').normalize('NFC').toLocaleLowerCase('hi').includes(query);
+        item.hidden = !hit;
+        if (hit) matches++;
+      }
+      if (count) count.textContent = matches ? matches + ' लेख मिले।' : 'कोई लेख नहीं मिला।';
+    }
+    input?.addEventListener('input',filter);
+  </script>
+</Base>
