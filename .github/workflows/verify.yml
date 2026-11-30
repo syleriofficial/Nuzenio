@@ -83,7 +83,14 @@ jobs:
         run: npm audit --package-lock-only --audit-level=high
       - name: Test candidate schema migration
         run: |
-          node --input-type=module -e 'import fs from "node:fs";const p="src/content.config.ts";const s=fs.readFileSync(p,"utf8").replace("import { defineCollection, z } from \'astro:content\';","import { defineCollection } from \'astro:content\';\\nimport { z } from \'astro/zod\';".replace("\\n","\n"));fs.writeFileSync(p,s);'
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("src/content.config.ts")
+          s = p.read_text()
+          old = "import { defineCollection, z } from 'astro:content';"
+          assert old in s, "Expected schema import not found"
+          p.write_text(s.replace(old, "import { defineCollection } from 'astro:content';\nimport { z } from 'astro/zod';"))
+          PY
           npm ci --no-audit --no-fund
           npm run check
           npm run build
