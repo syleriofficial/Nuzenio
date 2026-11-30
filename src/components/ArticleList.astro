@@ -1,0 +1,13 @@
+---
+import { articleUrl, formatDate } from '../lib/articles';
+import type { Article } from '../lib/articles';
+import { categories } from '../lib/site';
+interface Props { articles: Article[]; }
+const { articles } = Astro.props;
+---
+{articles.length > 0 ? <div class="article-list">{articles.map(article => <article class="article-card">
+  <p class="eyebrow">{categories.find(c => c.slug === article.data.category)?.title}</p>
+  <h2><a href={articleUrl(article)}>{article.data.title}</a></h2>
+  <p>{article.data.description}</p>
+  <time datetime={article.data.published.toISOString()}>{formatDate(article.data.published)}</time>
+</article>)}</div> : <p class="empty">इस विषय पर अभी कोई लेख प्रकाशित नहीं हुआ है।</p>}

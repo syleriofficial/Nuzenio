@@ -1,0 +1,58 @@
+---
+import '@fontsource/noto-sans-devanagari/400.css';
+import '@fontsource/noto-sans-devanagari/600.css';
+import '@fontsource/noto-sans-devanagari/700.css';
+import '../styles/global.css';
+import { site, categories } from '../lib/site';
+interface Props { title?: string; description?: string; noindex?: boolean; type?: 'website'|'article'; schema?: object; }
+const { title, description = site.description, noindex = false, type = 'website', schema } = Astro.props;
+const pageTitle = title ? title + ' | Nuzenio' : 'Nuzenio — ' + site.tagline;
+const canonical = new URL(Astro.url.pathname, Astro.site!);
+const indexable = site.indexing && !noindex;
+const schemaJson = schema ? JSON.stringify(schema).replace(/</g, '\\u003c') : undefined;
+const path = Astro.url.pathname;
+---
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>{pageTitle}</title>
+  <meta name="description" content={description}/>
+  <meta name="robots" content={indexable ? 'index, follow' : 'noindex, follow'}/>
+  <link rel="canonical" href={canonical.href}/>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+  <meta property="og:site_name" content="Nuzenio"/>
+  <meta property="og:title" content={pageTitle}/>
+  <meta property="og:description" content={description}/>
+  <meta property="og:url" content={canonical.href}/>
+  <meta property="og:locale" content="hi_IN"/>
+  <meta property="og:type" content={type}/>
+  <meta name="twitter:card" content="summary"/>
+  {schemaJson && <script type="application/ld+json" is:inline set:html={schemaJson}/>}
+</head>
+<body>
+  <a class="skip" href="#main">मुख्य सामग्री पर जाएँ</a>
+  <header class="header">
+    <div class="masthead shell">
+      <a class="brand" href="/" aria-label="Nuzenio — होम">NUZENIO<span>.</span></a>
+      <a class="search-link" href="/search/" aria-label="खोजें">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+        <span>खोजें</span>
+      </a>
+    </div>
+    <nav class="nav" aria-label="मुख्य मेनू"><div class="shell nav-inner">
+      <a href="/" aria-current={path === '/' ? 'page' : undefined}>होम</a>
+      {categories.map(c => <a href={'/'+c.slug+'/'} aria-current={path === '/'+c.slug+'/' ? 'page' : undefined}>{c.title}</a>)}
+    </div></nav>
+  </header>
+  <main id="main" class="shell"><slot/></main>
+  <footer class="footer">
+    <div class="shell footer-inner">
+      <div><a class="brand" href="/">NUZENIO<span>.</span></a><p>{site.tagline}</p></div>
+      <nav aria-label="वेबसाइट की जानकारी"><a href="/about/">हमारे बारे में</a><a href="/editorial-policy/">संपादकीय नीति</a><a href="/privacy/">गोपनीयता</a></nav>
+      <p class="copyright">© {new Date().getFullYear()} Nuzenio</p>
+    </div>
+  </footer>
+</body>
+</html>

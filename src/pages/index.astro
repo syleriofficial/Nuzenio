@@ -1,0 +1,22 @@
+---
+import Base from '../layouts/Base.astro';
+import ArticleList from '../components/ArticleList.astro';
+import { categories, site } from '../lib/site';
+import { publishedArticles } from '../lib/articles';
+const articles = await publishedArticles();
+---
+<Base noindex={articles.length === 0} schema={{'@context':'https://schema.org','@type':'WebSite', name:site.name,url:Astro.site!.href,inLanguage:'hi'}}>
+  <section class="hero">
+    <div class="hero-copy"><p class="eyebrow">स्वतंत्र हिंदी डिजिटल पत्रिका</p>
+    <h1>हिंदी में ज्ञान<br/>की दुनिया<span>.</span></h1>
+    <p>जिज्ञासा से समझ तक। दुनिया, विज्ञान, इतिहास और जीवन से जुड़े विषयों को सरल हिंदी में पढ़ें।</p>
+    <a class="action" href="#topics">विषय देखें <span aria-hidden="true">↘</span></a></div>
+    <div class="hero-art" aria-hidden="true">
+      <svg viewBox="0 0 360 300" fill="none"><circle cx="180" cy="150" r="111" stroke="currentColor" stroke-width="1"/><ellipse cx="180" cy="150" rx="111" ry="44" transform="rotate(-34 180 150)" stroke="currentColor" stroke-width="1.4"/><ellipse cx="180" cy="150" rx="44" ry="111" transform="rotate(-34 180 150)" stroke="currentColor" stroke-width="1.4"/><circle cx="180" cy="150" r="53" fill="#b6462a"/><circle cx="285" cy="110" r="8" fill="currentColor"/><circle cx="83" cy="203" r="5" fill="currentColor"/><path d="M180 14v22m-11-11h22M309 237v22m-11-11h22M51 64v22M40 75h22" stroke="currentColor" stroke-width="1.5"/></svg>
+    </div>
+  </section>
+  <section class="section" id="topics"><div class="section-heading"><h2>अपने विषय चुनें</h2><span>06 विषय</span></div>
+    <div class="topics">{categories.map(c => <a class="topic" href={'/'+c.slug+'/'}><span class="topic-number">{c.number}</span><h3>{c.title}</h3><p>{c.description}</p><span class="topic-arrow" aria-hidden="true">↗</span></a>)}</div>
+  </section>
+  <section class="section"><div class="section-heading"><h2>नए लेख</h2></div><ArticleList articles={articles.slice(0,6)}/></section>
+</Base>

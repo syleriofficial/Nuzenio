@@ -1,0 +1,19 @@
+# Nuzenio — हिंदी डिजिटल पत्रिका
+
+Fresh static Astro foundation. Old news branches are intentionally untouched.
+
+## Development
+Node 22; run npm install, npm run dev, npm run check, npm run build, npm test.
+The initial dependency ranges must be resolved and a lockfile committed before production.
+
+## Content
+Markdown files in src/content/articles use a validated schema. Draft defaults to true; future-dated posts and drafts are excluded from all public routes and lists. Use a unique ASCII slug, real author, publication date, verified sources, and explicit editorial approval before changing draft to false. The included template is intentionally unpublished.
+
+## Cloudflare
+Suggested Pages settings: npm run build; output dist; Node 22. No credentials or hosting bindings required for this static foundation. Preview and production are not deployed by this PR. PUBLIC_INDEXING_ENABLED defaults to false; set it to true only in the approved production build after content, canonical domain, privacy/editorial pages and migration have been verified. Empty categories remain noindex even then. Never enable indexing for previews. Verify legacy URLs before configuring any redirects.
+
+## Scope
+Hindi home, six category archives, article layout, local search, accessibility basics, metadata, sitemap, robots, security headers and draft editorial pages. No fake public articles, tracking, ads, account system, external search service, or deployment secrets. The privacy copy needs review against actual hosting configuration before launch.
+
+## Release gate
+CI, lockfile, mobile and desktop visual QA, accessibility and performance checks, legacy URL inventory and redirect decisions, confirmed Cloudflare setup, real editorial content and launch approval. The smoke checks describe this empty foundation and should evolve when approved content is added.
