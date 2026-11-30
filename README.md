@@ -3,8 +3,8 @@
 Fresh static Astro foundation. Old news branches are intentionally untouched.
 
 ## Development
-Node 22; run npm install, npm run dev, npm run check, npm run build, npm test.
-The initial dependency ranges must be resolved and a lockfile committed before production.
+Node 22; run npm ci, npm run dev, npm run check, npm run build, npm test.
+The dependency lockfile is committed; CI uses npm ci. Lighthouse runs separately as a mobile homepage performance gate (90+ in performance, accessibility and best practices).
 
 ## Content
 Markdown files in src/content/articles use a validated schema. Draft defaults to true; future-dated posts and drafts are excluded from all public routes and lists. Use a unique ASCII slug, real author, publication date, verified sources, and explicit editorial approval before changing draft to false. The included template is intentionally unpublished.
