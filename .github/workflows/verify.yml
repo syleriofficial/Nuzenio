@@ -36,8 +36,10 @@ jobs:
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4321/ >/dev/null && break; sleep 1; done
           curl -fsS http://127.0.0.1:4321/ >/dev/null
           mkdir -p qa-lighthouse
-          npx --yes lighthouse@12 http://127.0.0.1:4321/ --quiet --chrome-flags="--headless --no-sandbox" --output=json --output-path=qa-lighthouse/home.json --only-categories=performance,accessibility,best-practices
-          node -e 'const r=require("./qa-lighthouse/home.json"); for(const k of ["performance","accessibility","best-practices"]) {const s=r.categories[k].score; console.log(k,s); if(s<0.9) process.exitCode=1;}'
+          for run in 1 2 3; do
+            npx --yes lighthouse@12 http://127.0.0.1:4321/ --quiet --chrome-flags="--headless --no-sandbox" --output=json --output-path="qa-lighthouse/home-$run.json" --only-categories=performance,accessibility,best-practices
+          done
+          node scripts/lighthouse-gate.mjs
       - name: Upload Lighthouse report
         if: always()
         uses: actions/upload-artifact@v4

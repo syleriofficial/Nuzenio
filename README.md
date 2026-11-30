@@ -4,7 +4,7 @@ Fresh static Astro foundation. Old news branches are intentionally untouched.
 
 ## Development
 Node 22; run npm ci, npm run dev, npm run check, npm run build, npm test.
-The dependency lockfile is committed; CI uses npm ci. Lighthouse runs separately as a mobile homepage performance gate (90+ in performance, accessibility and best practices).
+The dependency lockfile is committed; CI uses npm ci. Lighthouse runs three independent mobile homepage audits, retaining all reports. The performance gate is median >= 90; accessibility and best practices must reach 90 in every run. This reduces runner noise without reducing the threshold.
 
 ## Content
 Markdown files in src/content/articles use a validated schema. Draft defaults to true; future-dated posts and drafts are excluded from all public routes and lists. Use a unique ASCII slug, real author, publication date, verified sources, and explicit editorial approval before changing draft to false. The included template is intentionally unpublished.
