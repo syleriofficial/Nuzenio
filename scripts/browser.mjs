@@ -26,6 +26,13 @@ try {
       await page.evaluate(()=>document.fonts.ready);
       assert.equal(await page.locator('h1').count(),1,route);
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1),name+' horizontal overflow '+route);
+      if (route === '/') {
+        const nav = page.locator('nav[aria-label="मुख्य मेनू"]');
+        for (const link of await nav.getByRole('link').all()) {
+          const box = await link.boundingBox();
+          assert.ok(box && box.x >= 0 && box.x+box.width <= width+1, name+' hidden menu link');
+        }
+      }
       const {violations}=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
       assert.deepEqual(violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})),[],name+' accessibility '+route);
       if (['/','/science/','/search/'].includes(route)) await page.screenshot({path:'qa-screenshots/'+name+'-'+(route==='/'?'home':route.split('/')[1])+'.png',fullPage:true});

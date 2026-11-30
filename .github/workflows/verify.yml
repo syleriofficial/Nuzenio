@@ -17,6 +17,14 @@ jobs:
       - name: Install dependencies
         run: |
           if test -f package-lock.json; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
+      - name: Export generated public dependency lock for repository review
+        if: ${{ hashFiles('package-lock.json') == '' }}
+        run: echo 'Lockfile generation did not produce a file' && exit 1
+      - name: Print lockfile transfer chunks (public dependency metadata)
+        run: |
+          if ! git ls-files --error-unmatch package-lock.json >/dev/null 2>&1; then
+            node -e 'const s=require("fs").readFileSync("package-lock.json").toString("base64"); for(let i=0;i<s.length;i+=4000) console.log("NUZENIO_LOCK_CHUNK "+s.slice(i,i+4000));'
+          fi
       - name: Save generated lockfile for review
         uses: actions/upload-artifact@v4
         with:
