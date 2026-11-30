@@ -67,3 +67,32 @@ jobs:
         with:
           name: dependency-audit
           path: qa-audit/
+  astro-upgrade-candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Resolve targeted upgrade in disposable runner
+        run: |
+          npm install --package-lock-only --ignore-scripts --save-exact astro@7.4.13
+          node -e 'const fs=require("fs");for(const f of ["package.json","package-lock.json"]){const s=fs.readFileSync(f).toString("base64");for(let i=0;i<s.length;i+=4000)console.log("CANDIDATE_"+f+" "+s.slice(i,i+4000));}'
+      - name: Audit candidate
+        run: npm audit --package-lock-only --audit-level=high
+      - name: Test candidate schema migration
+        run: |
+          node --input-type=module -e 'import fs from "node:fs";const p="src/content.config.ts";const s=fs.readFileSync(p,"utf8").replace("import { defineCollection, z } from \'astro:content\';","import { defineCollection } from \'astro:content\';\\nimport { z } from \'astro/zod\';".replace("\\n","\n"));fs.writeFileSync(p,s);'
+          npm ci --no-audit --no-fund
+          npm run check
+          npm run build
+          npm test
+      - name: Upload candidate manifest and lockfile
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: astro-upgrade-candidate
+          path: |
+            package.json
+            package-lock.json
