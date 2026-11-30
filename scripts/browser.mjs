@@ -16,7 +16,8 @@ try {
   await mkdir('qa-screenshots',{recursive:true});
   browser = await chromium.launch();
   for (const [name,width,height] of [['desktop',1440,1000],['mobile',390,844],['small-mobile',320,720]]) {
-    const page = await browser.newPage({viewport:{width,height},deviceScaleFactor:1});
+    const context = await browser.newContext({viewport:{width,height},deviceScaleFactor:1});
+    const page = await context.newPage();
     const errors=[];
     page.on('pageerror', e=>errors.push(e.message));
     for (const route of ['/','/knowledge/','/science/','/history/','/lifestyle/','/education/','/guides/','/search/','/about/','/editorial-policy/','/privacy/']) {
@@ -38,7 +39,7 @@ try {
     await page.getByRole('searchbox').fill('विज्ञान');
     assert.match(await page.locator('#result-count').innerText(),/कोई लेख नहीं मिला/);
     assert.deepEqual(errors,[],name+' browser errors');
-    await page.close();
+    await context.close();
   }
   console.log('Browser checks passed at 1440, 390 and 320 pixels.');
 } finally {
