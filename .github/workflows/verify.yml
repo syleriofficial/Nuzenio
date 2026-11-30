@@ -47,3 +47,23 @@ jobs:
           name: lighthouse-report
           path: qa-lighthouse/
           if-no-files-found: ignore
+  dependency-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Audit locked dependencies
+        run: |
+          mkdir -p qa-audit
+          npm audit --package-lock-only --json > qa-audit/all.json || true
+          npm audit --package-lock-only --omit=dev --json > qa-audit/production.json || true
+          node --input-type=module -e 'import fs from "node:fs"; for(const name of ["all","production"]){const r=JSON.parse(fs.readFileSync("qa-audit/"+name+".json","utf8")); if(!r.metadata?.vulnerabilities) throw new Error("Audit unavailable: "+name); console.log(name,JSON.stringify(r.metadata.vulnerabilities)); for(const [k,v] of Object.entries(r.vulnerabilities??{})) console.log(JSON.stringify({scope:name,package:k,severity:v.severity,via:v.via,fixAvailable:v.fixAvailable})); if(r.metadata.vulnerabilities.high || r.metadata.vulnerabilities.critical) process.exitCode=1;}'
+      - name: Upload audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-audit
+          path: qa-audit/
